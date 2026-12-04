@@ -17,6 +17,8 @@ This is the source for Vladana Perlić’s portfolio and literary archive, publi
 
 Archive links open the relevant disclosure automatically, including direct fragment links. The reader, image lightbox, copy controls, and email reveal remain available. Beta reading is an inline invitation rather than a timed popup. The layout uses system fonts, a restrained cream/green palette, and responsive grids with visible keyboard focus and reduced-motion support.
 
+The poem archive can be filtered to a single language with shareable URLs, for example `?poem-language=english#awarded-poems` or `?poem-language=ukrainian#awarded-poems`. Available filters are English, French, German, Hindi, Hungarian, Polish, Serbian, and Ukrainian.
+
 All content is static, privacy-respecting, and designed for clarity and discoverability.
 
 ## Visitor analytics

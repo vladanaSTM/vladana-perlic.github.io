@@ -447,6 +447,29 @@
             margin: -0.5rem 0 2rem;
         }
 
+        .poem-language-nav {
+            margin: 0 0 1.25rem;
+        }
+
+        .poem-language-nav > p {
+            margin-bottom: 0.55rem;
+            color: var(--soft-ink);
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .poem-language-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .poem-language-links .button[aria-current="page"] {
+            border-color: var(--green);
+            background: var(--green);
+            color: var(--page);
+        }
+
         .section-copy {
             max-width: 65ch;
         }
@@ -2217,9 +2240,23 @@
                     <div class="archive-subsection" id="awarded-poems">
                         <div class="mini-heading">
                             <p class="eyebrow">Poem archive</p>
-                            <h3>Prize-Winning Poems and Translations</h3>
-                            <p>Read the Serbian originals alongside translations into English, French, German, Polish, Hindi, Hungarian, and Ukrainian.</p>
+                            <h3 id="poem-archive-title">Prize-Winning Poems and Translations</h3>
+                            <p id="poem-archive-description">Read the Serbian originals alongside translations into English, French, German, Polish, Hindi, Hungarian, and Ukrainian.</p>
                         </div>
+                        <nav class="poem-language-nav" aria-label="Filter poems by language">
+                            <p>Share a language-only view</p>
+                            <div class="poem-language-links">
+                                <a class="button" href="?poem-language=all#awarded-poems" data-poem-language-link="all">All languages</a>
+                                <a class="button" href="?poem-language=english#awarded-poems" data-poem-language-link="english">English</a>
+                                <a class="button" href="?poem-language=french#awarded-poems" data-poem-language-link="french">French</a>
+                                <a class="button" href="?poem-language=german#awarded-poems" data-poem-language-link="german">German</a>
+                                <a class="button" href="?poem-language=hindi#awarded-poems" data-poem-language-link="hindi">Hindi</a>
+                                <a class="button" href="?poem-language=hungarian#awarded-poems" data-poem-language-link="hungarian">Hungarian</a>
+                                <a class="button" href="?poem-language=polish#awarded-poems" data-poem-language-link="polish">Polish</a>
+                                <a class="button" href="?poem-language=serbian#awarded-poems" data-poem-language-link="serbian">Serbian</a>
+                                <a class="button" href="?poem-language=ukrainian#awarded-poems" data-poem-language-link="ukrainian">Ukrainian</a>
+                            </div>
+                        </nav>
                         <div class="literary-links" aria-label="Start reading in English">
                             <a href="#poem-reader" data-open-poem="data/poems/english/No One Dares Touch Me Anymore.txt">Read “No One Dares Touch Me Anymore”</a>
                             <a href="#poem-reader" data-open-poem="data/poems/english/A Love Letter to the Town That Isn't Calling Back.docx">Read “A Love Letter…”</a>
@@ -2232,7 +2269,7 @@
                                     <div class="language-heading">
                                         <span class="flag-mark" aria-hidden="true">🇷🇸</span>
                                         <div>
-                                            <span class="tag poetry">Serbian originals</span>
+                                            <span class="tag poetry" id="serbian-poem-origin-label">Serbian originals</span>
                                             <h4 id="serbian-poems-title">Awarded poems</h4>
                                         </div>
                                     </div>
@@ -2862,14 +2899,91 @@
             }
         }
 
+        function setupPoemLanguageFilter() {
+            const languageNames = {
+                english: "English",
+                french: "French",
+                german: "German",
+                hindi: "Hindi",
+                hungarian: "Hungarian",
+                polish: "Polish",
+                serbian: "Serbian",
+                ukrainian: "Ukrainian"
+            };
+            const requestedLanguage = new URLSearchParams(window.location.search).get("poem-language");
+            const language = Object.prototype.hasOwnProperty.call(languageNames, requestedLanguage) ? requestedLanguage : null;
+
+            document.querySelectorAll(".poem-button[data-poem-src]").forEach((button) => {
+                button.dataset.poemLanguage = button.dataset.poemSrc.split("/")[2];
+            });
+
+            document.querySelectorAll(".poem-card").forEach((card) => {
+                const buttons = Array.from(card.querySelectorAll(".poem-button[data-poem-src]"));
+                const matchingButton = buttons.find((button) => !language || button.dataset.poemLanguage === language);
+                const hasLanguage = Boolean(matchingButton);
+                card.hidden = Boolean(language && !hasLanguage);
+                buttons.forEach((button) => {
+                    button.hidden = Boolean(language && button.dataset.poemLanguage !== language);
+                });
+
+                if (!card.classList.contains("translation-card")) {
+                    const title = card.querySelector("h3");
+                    if (title) {
+                        title.dataset.defaultTitle = title.dataset.defaultTitle || title.textContent;
+                        title.textContent = language && matchingButton ? matchingButton.dataset.poemTitle : title.dataset.defaultTitle;
+                    }
+                }
+
+                const compactToggle = card.querySelector("[data-compact-toggle]");
+                if (language && hasLanguage && compactToggle) {
+                    document.getElementById(compactToggle.dataset.compactTarget)?.classList.remove("is-collapsed");
+                    compactToggle.hidden = true;
+                }
+            });
+
+            document.querySelectorAll(".poem-language-section").forEach((section) => {
+                const hasLanguage = Array.from(section.querySelectorAll(".poem-button[data-poem-src]"))
+                    .some((button) => !language || button.dataset.poemLanguage === language);
+                section.hidden = Boolean(language && !hasLanguage);
+            });
+
+            const translatedPoems = document.getElementById("translated-poems");
+            if (translatedPoems) {
+                const hasLanguage = Array.from(translatedPoems.querySelectorAll(".poem-button[data-poem-src]"))
+                    .some((button) => !language || button.dataset.poemLanguage === language);
+                translatedPoems.hidden = Boolean(language && !hasLanguage);
+                translatedPoems.open = Boolean(language && hasLanguage);
+            }
+
+            const links = document.querySelectorAll("[data-poem-language-link]");
+            links.forEach((link) => {
+                const linkLanguage = link.dataset.poemLanguageLink;
+                if ((language || "all") === linkLanguage) {
+                    link.setAttribute("aria-current", "page");
+                } else {
+                    link.removeAttribute("aria-current");
+                }
+            });
+
+            document.querySelector(".literary-links").hidden = Boolean(language);
+            document.getElementById("serbian-poem-origin-label").hidden = Boolean(language && language !== "serbian");
+            if (language) {
+                document.getElementById("poem-archive-title").textContent = `Poems in ${languageNames[language]}`;
+                document.getElementById("poem-archive-description").textContent =
+                    `This shareable view shows only poems available in ${languageNames[language]}. Choose another language above.`;
+                document.getElementById("translated-poems-title").textContent = `${languageNames[language]} translations`;
+            }
+        }
+
         function setupPoemReader() {
             const buttons = document.querySelectorAll(".poem-button[data-poem-src]");
             buttons.forEach((button) => {
                 button.addEventListener("click", () => loadPoem(button, true));
             });
 
-            if (buttons.length > 0) {
-                loadPoem(buttons[0]);
+            const firstVisibleButton = Array.from(buttons).find((button) => !button.hidden);
+            if (firstVisibleButton) {
+                loadPoem(firstVisibleButton);
             }
         }
 
@@ -3167,6 +3281,7 @@
                     status.textContent = "Email revealed above.";
                 }
             });
+            setupPoemLanguageFilter();
             setupPoemReader();
             setupRevealPanels();
             setupCompactToggles();
